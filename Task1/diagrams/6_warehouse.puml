@@ -1,0 +1,55 @@
+@startuml
+title DFD Level 1: Складской учёт ТМЦ
+
+skinparam backgroundColor white
+skinparam defaultTextAlignment center
+skinparam usecase {
+    BackgroundColor #DDEEFF
+    BorderColor #336699
+}
+skinparam rectangle {
+    BackgroundColor #FFFFCC
+    BorderColor #999966
+}
+skinparam database {
+    BackgroundColor #E8E8E8
+    BorderColor #666666
+}
+
+' Внешние сущности
+rectangle "Сотрудник склада" as warehouse_keeper
+
+' Процессы
+usecase "6.1\n\nУчёт ТМЦ\nи закупок" as tmc_process
+usecase "6.2\n\nЗакупка\nоборудования" as purchase_process
+
+' Хранилища данных
+database "D8  1С Торговля и склад\n[Файловый режим]" as trade1c
+database "D5  1С Бухгалтерия\n[Файловый режим]" as acc1c
+
+' Потоки данных
+warehouse_keeper --> tmc_process : "Приход/расход ТМЦ"
+warehouse_keeper --> purchase_process : "Заявки на закупку\nоборудования"
+tmc_process --> trade1c : "Данные о движении ТМЦ"
+purchase_process --> trade1c : "Данные о закупках"
+trade1c --> acc1c : "Обмен данными [OLE]"
+
+note bottom of trade1c
+  **Рекомендации (To-Be):**
+  * Тег: INTERNAL
+  * Перевод 1С в серверный режим
+  * RBAC: доступ к складскому учёту —
+    только сотрудники склада и бухгалтерия
+  * Шифрование канала OLE-обмена (TLS)
+  * Аудит операций с высокой стоимостью
+end note
+
+note left of tmc_process
+  **Текущие проблемы (As-Is):**
+  * Файловый режим 1С — нет ролей
+  * OLE-канал без шифрования
+  * Данные о поставщиках
+    доступны без ограничений
+end note
+
+@enduml

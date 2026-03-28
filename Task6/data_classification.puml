@@ -1,0 +1,53 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+skinparam linetype ortho
+LAYOUT_WITH_LEGEND()
+
+title Движок классификации данных — C4 Container
+
+Person(analyst, "Аналитик / ML-инженер", "Работает с обезличенными\nданными для BI и ML")
+
+' === Граница системы ===
+System_Boundary(medikamente, "МЕДИКАМЕНТЕ") {
+
+    ' --- Источники данных ---
+    Container(kafka, "Шина данных", "Apache Kafka", "События из CRM, ConsentService,\n1С (через CDC)")
+    Container(cdc, "CDC", "Debezium", "Захват изменений\nиз операционных БД")
+
+    ' --- Каталог данных ---
+    Container(metadata, "Каталог данных", "OpenMetadata", "Схемы, теги, политики\nклассификации, Data Lineage,\nверсионирование схем")
+
+    ' --- Движок классификации (AirFlow) ---
+    Container_Boundary(airflow, "AirFlow [Apache AirFlow — DAG]") {
+        Container(acquisition, "DataAcquisition", "Python", "Приём данных из Kafka,\nвыгрузок БД (CDC/ETL),\nфайлов S3/ФС.\nНормализация формата")
+        Container(comparison, "DataComparison", "Python", "Сопоставление полей\nс описанием в каталоге.\nПрисвоение тегов\nклассификации.\nДетекция schema changes")
+        Container(masking, "DataMasking\nAnonymization", "Python", "Маскирование и\nобезличивание данных\nпо тегам и политикам\nOpenMetadata")
+        Container(loader, "Loader", "Python", "Загрузка в целевые\nслои хранилища.\nВалидация целостности")
+    }
+
+    ' --- Аналитическое хранилище ---
+    ContainerDb(analytics_db, "AnalyticsDB", "ClickHouse", "Слои: Raw → Staging →\nAnalytics-ready → Aggregate")
+
+    ' --- Платформенные сервисы безопасности ---
+    Container(kms, "KMS", "HashiCorp Vault", "Управление ключами\nшифрования")
+    Container(elk, "Логирование", "ELK Stack", "Аудит запросов\nк данным")
+}
+
+' === Связи: пайплайн ===
+Rel(cdc, kafka, "Запись событий")
+Rel(kafka, acquisition, "Чтение событий")
+Rel(acquisition, comparison, "Нормализованные данные")
+Rel(comparison, metadata, "Получение схем,\nтегов, политик")
+Rel(comparison, masking, "Данные с тегами")
+Rel(masking, loader, "Обезличенные данные")
+Rel(loader, analytics_db, "Запись в слои\nхранилища")
+Rel(analyst, analytics_db, "BI / ML запросы", "JDBC/TLS")
+
+' === Связи: безопасность ===
+Rel(analytics_db, kms, "Ключи шифрования\nat rest")
+Rel(analytics_db, elk, "Аудит запросов")
+Rel(airflow, elk, "Логи пайплайна")
+Rel(airflow, kms, "Ключи для\nмаскирования")
+
+@enduml

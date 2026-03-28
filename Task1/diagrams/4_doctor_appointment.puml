@@ -1,0 +1,56 @@
+@startuml
+title DFD Level 1: Приём у врача-специалиста
+
+skinparam backgroundColor white
+skinparam defaultTextAlignment center
+skinparam usecase {
+    BackgroundColor #DDEEFF
+    BorderColor #336699
+}
+skinparam rectangle {
+    BackgroundColor #FFFFCC
+    BorderColor #999966
+}
+skinparam database {
+    BackgroundColor #E8E8E8
+    BorderColor #666666
+}
+
+' Внешние сущности
+rectangle "Пациент" as patient
+rectangle "Врач-специалист" as doctor
+
+' Процесс
+usecase "4.1\n\nМедицинский\nприём" as appointment
+
+' Хранилища данных
+database "D3  Journal-Doctor\n[Журнал записей]" as journal
+database "D2  Patient-FIO-BD\n[Медкарта пациента]" as med_card
+database "D7  Laboratory Registry\n[Реестр анализов]" as lab_registry
+
+' Потоки данных
+patient --> appointment : "Жалобы, симптомы,\nанамнез"
+doctor --> appointment : "Осмотр, диагностика"
+appointment --> med_card : "Запись в медкарту:\nдиагноз, назначения"
+appointment --> lab_registry : "Направление\nна анализы"
+doctor --> journal : "Отметка о\nсостоявшемся приёме"
+
+note bottom of med_card
+  **Рекомендации (To-Be):**
+  * Тег: MEDICAL
+  * Шифрование at rest (AES-256)
+  * Строгий RBAC: доступ только лечащему врачу
+    и пациенту (через ЛК)
+  * Полный аудит: кто, когда, какую запись читал/менял
+  * Обезличивание при передаче в аналитику
+end note
+
+note left of appointment
+  **Текущие проблемы (As-Is):**
+  * Медкарта — файлы в общей папке
+  * Любой сотрудник сети может открыть
+  * Нет версионирования записей
+  * Нет разделения по врачам
+end note
+
+@enduml

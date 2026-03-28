@@ -1,0 +1,56 @@
+@startuml
+title DFD Level 1: Оплата медицинских услуг
+
+skinparam backgroundColor white
+skinparam defaultTextAlignment center
+skinparam usecase {
+    BackgroundColor #DDEEFF
+    BorderColor #336699
+}
+skinparam rectangle {
+    BackgroundColor #FFFFCC
+    BorderColor #999966
+}
+skinparam database {
+    BackgroundColor #E8E8E8
+    BorderColor #666666
+}
+
+' Внешние сущности
+rectangle "Пациент" as patient
+rectangle "Кассир" as cashier
+
+' Процесс
+usecase "3.1\n\nПриём\nоплаты" as payment_process
+
+' Хранилища данных
+database "D4  ККМ\n[Кассовая машина]" as kkm
+database "D5  1С Бухгалтерия\n[Учёт платежей]" as acc1c
+database "D6  Excel\n[Дублирующий учёт\nкассира]" as excel_dup
+
+' Потоки данных
+patient --> payment_process : "Оплата за услуги"
+cashier --> payment_process : "Проведение платежа"
+payment_process --> kkm : "Платёжная транзакция"
+kkm --> acc1c : "Данные о платеже\n[TCP/IP-OLE]"
+cashier --> excel_dup : "Ручной дублирующий\nввод данных платежа"
+
+note bottom of acc1c
+  **Рекомендации (To-Be):**
+  * Тег: FINANCIAL / PII
+  * Шифрование канала ККМ–1С (TLS)
+  * Устранение двойного учёта в Excel
+  * RBAC: доступ к платежам — кассиры и бухгалтерия
+  * Аудит операций с платёжными данными
+  * Маскирование ПДн пациента в чеках и отчётах
+end note
+
+note left of excel_dup
+  **Текущие проблемы (As-Is):**
+  * Двойной учёт (Excel + 1С)
+  * OLE-канал без шифрования
+  * ПДн пациента в открытом виде
+  * Нет аудита доступа к данным
+end note
+
+@enduml
