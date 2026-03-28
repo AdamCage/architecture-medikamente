@@ -1,0 +1,63 @@
+@startuml
+title DFD Level 1: Бухгалтерский учёт
+
+skinparam backgroundColor white
+skinparam defaultTextAlignment center
+skinparam usecase {
+    BackgroundColor #DDEEFF
+    BorderColor #336699
+}
+skinparam rectangle {
+    BackgroundColor #FFFFCC
+    BorderColor #999966
+}
+skinparam database {
+    BackgroundColor #E8E8E8
+    BorderColor #666666
+}
+
+' Внешние сущности
+rectangle "Бухгалтер" as bookkeeper
+
+' Процессы
+usecase "5.1\n\nПроцессинг\nплатежей" as payment_proc
+usecase "5.2\n\nКадровый учёт\nи зарплата" as hr_proc
+usecase "5.3\n\nНалоговая\nотчётность" as tax_proc
+
+' Хранилища данных
+database "D5  1С Бухгалтерия\n[Файловый режим]" as acc1c
+database "D8  1С Торговля и склад\n[Файловый режим]" as trade1c
+database "D4  ККМ" as kkm
+database "D9  Exchange Mail\n[Почтовый сервер]" as mail
+
+' Потоки данных
+bookkeeper --> payment_proc : "Обработка платежей"
+bookkeeper --> hr_proc : "Начисление зарплаты"
+bookkeeper --> tax_proc : "Подготовка документов"
+
+payment_proc --> acc1c : "Записи о платежах"
+hr_proc --> acc1c : "Кадровые и\nзарплатные данные"
+tax_proc --> acc1c : "Налоговые документы"
+kkm --> acc1c : "Данные ККМ\n[TCP/IP-OLE]"
+acc1c <--> trade1c : "Обмен данными [OLE]"
+bookkeeper --> mail : "Отправка документов"
+
+note bottom of acc1c
+  **Рекомендации (To-Be):**
+  * Тег: FINANCIAL / PII (кадровые данные)
+  * Перевод 1С в серверный режим с шифрованием БД
+  * RBAC: разделение ролей (платежи / кадры / налоги)
+  * Аудит доступа к финансовым и кадровым данным
+  * TLS для канала ККМ–1С и OLE-обмена
+  * Шифрование почтовых вложений с ПДн
+end note
+
+note right of trade1c
+  **Текущие проблемы (As-Is):**
+  * 1С в файловом режиме — нет ролей
+  * OLE-обмен без шифрования
+  * Кадровые данные доступны
+    всем пользователям 1С
+end note
+
+@enduml

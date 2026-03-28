@@ -1,0 +1,64 @@
+@startuml
+title DFD Level 1: Работа с лабораторией анализов
+
+skinparam backgroundColor white
+skinparam defaultTextAlignment center
+skinparam usecase {
+    BackgroundColor #DDEEFF
+    BorderColor #336699
+}
+skinparam rectangle {
+    BackgroundColor #FFFFCC
+    BorderColor #999966
+}
+skinparam database {
+    BackgroundColor #E8E8E8
+    BorderColor #666666
+}
+
+' Внешние сущности
+rectangle "Врач-специалист" as doctor
+rectangle "Администратор\n(ресепшен)" as admin
+rectangle "Пациент" as patient
+rectangle "Медицинская\nлаборатория" as laboratory
+
+' Процессы
+usecase "7.1\n\nНаправление\nна анализы" as referral_process
+usecase "7.2\n\nПриём результатов\nот лаборатории" as result_process
+
+' Хранилища данных
+database "D7  Laboratory Registry\n[Реестр анализов за день]" as lab_registry
+database "D2  Patient-FIO-BD\n[Папка пациента]" as patient_folder
+
+' Потоки данных
+doctor --> referral_process : "Направление:\nФИО, дата, вид анализа"
+referral_process --> laboratory : "Данные для анализа:\nПДн пациента + биоматериал"
+laboratory --> result_process : "Результаты анализов"
+result_process --> lab_registry : "Реестр результатов за день"
+result_process --> patient_folder : "Файл с результатами\nв папку пациента"
+admin --> lab_registry : "Ведение реестра"
+doctor --> patient_folder : "Просмотр результатов"
+
+note bottom of laboratory
+  **Рекомендации (To-Be):**
+  * Тег: MEDICAL / PII
+  * Интеграция через API с аутентификацией
+  * VPN-туннель (TLS) для передачи данных
+  * Data Minimization: передавать только
+    необходимые для анализа данные
+  * Обезличивание при передаче
+    (ID вместо ФИО, если возможно)
+  * Аудит всех обращений к API
+  * RBAC: результаты видит только
+    лечащий врач и пациент (через ЛК)
+end note
+
+note left of referral_process
+  **Текущие проблемы (As-Is):**
+  * Нет автоматизированной интеграции
+  * ПДн передаются в открытом виде
+  * Результаты — сканы на общем диске
+  * Нет контроля доступа к реестру
+end note
+
+@enduml

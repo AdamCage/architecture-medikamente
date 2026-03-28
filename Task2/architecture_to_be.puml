@@ -1,0 +1,119 @@
+@startuml
+!includeurl https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+skinparam linetype ortho
+LAYOUT_WITH_LEGEND()
+
+title Целевая архитектура «Медикаменте» (To-Be) — C4 Container
+
+' === Пользователи ===
+Person(patient, "Пациент", "Клиент клиники.\nИспользует портал / мобильное приложение")
+Person(doctor, "Врач-специалист", "Медицинский специалист.\nВедёт приём, медкарты")
+Person(admin, "Администратор", "Сотрудник ресепшена.\nЗаписи, регистрация")
+Person(bookkeeper, "Бухгалтер", "Процессинг платежей,\nкадры, налоги")
+Person(warehouse_keeper, "Сотрудник склада", "Учёт ТМЦ и закупок")
+Person(cashier, "Кассир", "Приём оплаты")
+Person(analyst, "Аналитик / ML-инженер", "BI-отчёты, ML-модели,\nработа с обезличенными данными")
+
+' === Внешние системы ===
+System_Ext(laboratory, "Медицинская лаборатория", "Внешняя лаборатория анализов")
+System_Ext(vpn, "VPN-туннель", "Kaspersky VPN для защищённого канала с лабораторией")
+
+' === Граница системы ===
+System_Boundary(medikamente, "МЕДИКАМЕНТЕ") {
+
+    ' --- UI-слой ---
+    Container_Boundary(ui_layer, "UI [ReactJS]") {
+        Container(client_app, "ClientApp", "ReactJS", "Портал / мобильное приложение пациента:\nзапись, ЛК, просмотр анализов")
+        Container(employee_app, "EmployeeApp", "ReactJS", "Портал сотрудников:\nзаписи, медкарты, CRM")
+    }
+
+    ' --- Безопасность ---
+    Container(iam, "IAM", "Keycloak", "Аутентификация, авторизация,\nRBAC/ABAC, управление сессиями")
+    Container(api_gw, "API Gateway", "Spring Cloud Gateway", "Маршрутизация запросов,\nrate limiting, проверка токенов")
+
+    ' --- Бизнес-сервисы ---
+    Container(crm, "CRM-сервис", "Java Spring", "Управление пациентами,\nзаписями на приём, медкартами")
+    Container(consent_service, "ConsentService", "Java Spring", "Управление согласиями пациента\nна обработку ПДн")
+    Container(payment_gw, "Платёжный шлюз", "Java Spring", "Обработка платежей,\nинтеграция с ККМ")
+
+    ' --- Хранилища ---
+    ContainerDb(crm_db, "CRMDB", "PostgreSQL", "Пациенты, записи, медкарты,\nплатежи. TDE-шифрование")
+    ContainerDb(consent_db, "ConsentDB", "PostgreSQL", "Согласия на обработку ПДн.\nTDE-шифрование")
+    ContainerDb(docs_storage, "PatientDocsStorage", "S3 / MinIO", "Документы, сканы, файлы\nпациентов. Шифрование at rest")
+
+    ' --- Легаси ---
+    Container(acc1c, "1С Бухгалтерия", "1C:Предприятие", "Бухгалтерский учёт,\nкадры, зарплата")
+    Container(trade1c, "1С Торговля и склад", "1C:Предприятие", "Учёт ТМЦ")
+    Container(kkm, "ККМ", "Hardware", "Контрольно-кассовая машина")
+
+    ' --- Шина данных и аналитика ---
+    Container(kafka, "Шина данных", "Apache Kafka", "Событийный обмен\nмежду сервисами")
+    Container(cdc, "CDC", "Debezium", "Захват изменений из БД\nдля аналитического слоя")
+    Container(airflow, "AirFlow", "Apache AirFlow", "ETL-пайплайн: классификация,\nмаскирование, загрузка")
+    ContainerDb(analytics_db, "AnalyticsDB", "ClickHouse", "Хранилище аналитических данных.\nОбезличенные данные для BI/ML")
+
+    ' --- Платформенные сервисы ---
+    Container(kms, "KMS", "HashiCorp Vault", "Управление ключами шифрования")
+    Container(elk, "Логирование", "ELK Stack", "Централизованные логи,\nаудит доступа к данным")
+    Container(grafana, "Мониторинг", "Grafana + VictoriaMetrics", "Метрики, дашборды,\nалерты")
+    Container(metadata, "Каталог данных", "OpenMetadata", "Классификация, тегирование,\nData Lineage, ERD")
+}
+
+' === Связи: Пациент ===
+Rel(patient, client_app, "Запись, ЛК, анализы", "HTTPS")
+Rel(client_app, iam, "Аутентификация", "HTTPS")
+Rel(client_app, api_gw, "API-запросы", "HTTPS")
+
+' === Связи: Сотрудники ===
+Rel(doctor, employee_app, "Медкарты, журнал", "HTTPS")
+Rel(admin, employee_app, "Записи, регистрация", "HTTPS")
+Rel(employee_app, iam, "Аутентификация", "HTTPS")
+Rel(employee_app, api_gw, "API-запросы", "HTTPS")
+
+' === Связи: API Gateway → Сервисы ===
+Rel(api_gw, iam, "Проверка токенов / прав")
+Rel(api_gw, crm, "Маршрутизация")
+Rel(api_gw, consent_service, "Маршрутизация")
+Rel(api_gw, payment_gw, "Маршрутизация")
+
+' === Связи: Сервисы → БД ===
+Rel(crm, crm_db, "Чтение / запись", "JDBC/TLS")
+Rel(crm, docs_storage, "Файлы пациентов", "S3 API/TLS")
+Rel(consent_service, consent_db, "Чтение / запись", "JDBC/TLS")
+Rel(payment_gw, crm_db, "Запись платежей", "JDBC/TLS")
+
+' === Связи: Сотрудники → EmployeeApp (целевое состояние) ===
+Rel(cashier, employee_app, "Просмотр платежей", "HTTPS")
+Rel(bookkeeper, employee_app, "Отчёты, кадровые данные", "HTTPS")
+Rel(warehouse_keeper, employee_app, "Заявки на закупку", "HTTPS")
+
+' === Связи: Легаси (сохраняются на MVP) ===
+Rel(bookkeeper, acc1c, "Бухгалтерский учёт")
+Rel(warehouse_keeper, trade1c, "Учёт ТМЦ")
+Rel(cashier, kkm, "Приём оплаты")
+Rel(kkm, payment_gw, "Данные о платеже", "TCP/IP → TLS")
+Rel(acc1c, trade1c, "Обмен данными", "OLE")
+Rel(acc1c, iam, "Аутентификация")
+Rel(trade1c, iam, "Аутентификация")
+
+' === Связи: Лаборатория ===
+Rel(laboratory, vpn, "Результаты анализов")
+Rel(vpn, api_gw, "API-запросы", "TLS/VPN")
+
+' === Связи: Аналитика ===
+Rel(cdc, crm_db, "Захват изменений")
+Rel(cdc, consent_db, "Захват изменений")
+Rel(cdc, kafka, "Запись событий")
+Rel(airflow, kafka, "Чтение событий")
+Rel(airflow, metadata, "Схемы, теги, политики")
+Rel(airflow, analytics_db, "Загрузка обезличенных данных")
+Rel(analyst, analytics_db, "BI / ML запросы", "JDBC/TLS")
+
+' === Связи: Платформа (используются централизованно) ===
+Rel(crm, kms, "Ключи шифрования")
+Rel(consent_service, kms, "Ключи шифрования")
+Rel(crm, elk, "Логи и аудит")
+Rel(api_gw, elk, "Логи запросов")
+
+@enduml

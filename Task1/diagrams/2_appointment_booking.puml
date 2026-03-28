@@ -1,0 +1,55 @@
+@startuml
+title DFD Level 1: Запись на приём к специалисту
+
+skinparam backgroundColor white
+skinparam defaultTextAlignment center
+skinparam usecase {
+    BackgroundColor #DDEEFF
+    BorderColor #336699
+}
+skinparam rectangle {
+    BackgroundColor #FFFFCC
+    BorderColor #999966
+}
+skinparam database {
+    BackgroundColor #E8E8E8
+    BorderColor #666666
+}
+
+' Внешние сущности
+rectangle "Пациент" as patient
+rectangle "Администратор\n(ресепшен)" as admin
+rectangle "Врач-специалист" as doctor
+
+' Процесс
+usecase "2.1\n\nЗапись\nна приём" as booking_process
+
+' Хранилища данных
+database "D3  Journal-Doctor\n[Журнал записей\nк специалисту]" as journal
+
+' Потоки данных
+patient --> admin : "Запрос на запись:\nФИО, дата, специалист"
+admin --> booking_process : "Создание записи"
+booking_process --> journal : "Данные записи:\nФИО, дата, время, специалист"
+doctor --> journal : "Просмотр и\nредактирование\nсвоего журнала"
+
+note bottom of journal
+  **Рекомендации (To-Be):**
+  * Тег: PII
+  * Шифрование хранилища
+  * RBAC: врач видит только свой журнал,
+    ресепшен — журналы своих специалистов
+  * Аудит доступа к записям
+  * В будущем: самостоятельная запись
+    через портал / мобильное приложение
+end note
+
+note left of booking_process
+  **Текущие проблемы (As-Is):**
+  * Все журналы доступны
+    всем сотрудникам
+  * Нет контроля изменений
+  * Ручной ввод без валидации
+end note
+
+@enduml

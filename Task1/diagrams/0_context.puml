@@ -1,0 +1,43 @@
+@startuml
+title DFD Level 0: Контекст системы «Медикаменте»
+
+skinparam backgroundColor white
+skinparam defaultTextAlignment center
+skinparam usecase {
+    BackgroundColor #DDEEFF
+    BorderColor #336699
+}
+skinparam rectangle {
+    BackgroundColor #FFFFCC
+    BorderColor #999966
+}
+
+' Внешние сущности (прямоугольники — Yourdon-DeMarco)
+rectangle "Пациент" as patient
+rectangle "Медицинская\nлаборатория" as laboratory
+rectangle "Налоговые\nорганы" as tax
+rectangle "Поставщики\nТМЦ" as suppliers
+
+' Единый процесс системы (овал)
+usecase "0\n\nСистема\n«Медикаменте»" as system
+
+' Потоки данных
+patient -right-> system : "ПДн, документы,\nоплата за услуги"
+system -right-> patient : "Результаты анализов,\nзаписи на приём,\nчеки"
+
+laboratory -down-> system : "Результаты\nанализов"
+system -down-> laboratory : "Направления\nна анализы,\nПДн пациента"
+
+system -right-> tax : "Налоговая\nотчётность"
+suppliers -up-> system : "ТМЦ,\nсчета"
+system -up-> suppliers : "Заявки\nна закупку,\nоплата"
+
+note bottom of system
+  Система охватывает процессы:
+  регистрация, запись на приём, оплата,
+  приём у врача, бухгалтерский учёт,
+  складской учёт, работа с лабораторией.
+  Детализация — на диаграммах Level 1.
+end note
+
+@enduml

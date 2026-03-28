@@ -1,0 +1,54 @@
+@startuml
+title DFD Level 1: Регистрация пациента
+
+skinparam backgroundColor white
+skinparam defaultTextAlignment center
+skinparam usecase {
+    BackgroundColor #DDEEFF
+    BorderColor #336699
+}
+skinparam rectangle {
+    BackgroundColor #FFFFCC
+    BorderColor #999966
+}
+skinparam database {
+    BackgroundColor #E8E8E8
+    BorderColor #666666
+}
+
+' Внешние сущности
+rectangle "Пациент" as patient
+rectangle "Администратор\n(ресепшен)" as admin
+
+' Процесс
+usecase "1.1\n\nРегистрация\nпациента" as reg_process
+
+' Хранилища данных
+database "D1  Patients\n[Список пациентов]" as patients_store
+database "D2  Patient-FIO-BD\n[Файлы пациента]" as patient_files
+
+' Потоки данных
+patient --> reg_process : "ПДн: ФИО, дата рождения,\nтелефон, email, документы"
+admin --> reg_process : "Ввод данных\nв систему"
+reg_process --> patients_store : "ПДн пациента"
+reg_process --> patient_files : "Документы,\nсодержащие ПДн"
+
+note bottom of patient_files
+  **Рекомендации (To-Be):**
+  * Тег: PII / PII_EXTENDED / MEDICAL
+  * Шифрование хранилища (AES-256)
+  * RBAC: доступ только ресепшен + лечащий врач
+  * Аудит каждой операции записи/чтения
+  * TLS при передаче данных
+  * Data Minimization: запрашивать
+    только необходимые поля
+end note
+
+note right of reg_process
+  **Текущие проблемы (As-Is):**
+  * Данные в открытом виде на общем диске
+  * Нет разграничения доступа
+  * Нет логирования операций
+end note
+
+@enduml
